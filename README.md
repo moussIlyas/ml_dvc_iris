@@ -160,6 +160,11 @@ Le workflow est dans `.github/workflows/mlops-pipeline.yml`. Secrets à créer d
 Le workflow expose ces secrets sous les noms `AWS_ACCESS_KEY_ID` /
 `AWS_SECRET_ACCESS_KEY` lus par DVC/s3fs, jamais dans un fichier versionné.
 
+> **Avant le premier push GitHub** : lancer `dvc push` en local pour envoyer les
+> objets référencés par `dvc.lock` (notamment `models/random_forest.pkl`). Sans
+> cela, l'étape `dvc pull` de la CI échoue car le bucket ne contient pas encore
+> ces objets.
+
 Déroulement :
 
 1. `dvc pull` restaure données et modèles depuis Hugging Face ;
