@@ -244,4 +244,5 @@ git commit -m "Exercise 4: full MLOps integration with Hugging Face remote"
 git push
 ```
 
-Le rapport détaillé avec captures est disponible dans `rapport.pdf`.
+Le rapport détaillé avec captures est disponible dans `rapport.pdf`. Pour le
+régénérer : `pip install reportlab pillow` puis `python rapport/generate_rapport.py`.
