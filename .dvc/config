@@ -1,4 +1,8 @@
 [core]
-    remote = localremote
+    remote = hfremote
 ['remote "localremote"']
     url = ../../dvc_storage
+['remote "hfremote"']
+    url = s3://MLTP-dvc/dvc-store/iris
+    endpointurl = https://s3.hf.co/moussll
+    region = us-east-1
