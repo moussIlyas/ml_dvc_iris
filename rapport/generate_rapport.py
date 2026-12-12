@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Génère le rapport PDF du projet MLOps Iris (variante Hugging Face S3).
 
-- fabrique des captures « terminal » et des vues schématiques GitHub à partir
-  des commandes et sorties réellement exécutées en local ;
+- fabrique des captures « terminal » à partir des commandes et sorties réellement
+  exécutées en local, et reprend la capture réelle de la Pull Request ;
 - assemble un PDF A4 avec reportlab.
 
 Sortie : ../rapport.pdf  (racine du projet ex1_ml_dvc_iris)
@@ -145,7 +145,7 @@ def shot(name: str, title: str, lines: list[tuple[str, str]]) -> Path:
 
 
 # ----------------------------------------------------------------------------
-# Vues schématiques GitHub (secrets, commentaire CML)
+# Vues schématiques GitHub (secrets) et capture réelle de la Pull Request
 # ----------------------------------------------------------------------------
 UI_BG = "#0d1117"
 UI_PANEL = "#161b22"
@@ -212,61 +212,6 @@ def ui_secrets_shot(name: str) -> Path:
         font=font_note,
         fill=UI_MUTED,
     )
-    SHOTS.mkdir(parents=True, exist_ok=True)
-    path = SHOTS / f"{name}.png"
-    img.save(path, "PNG")
-    return path
-
-
-def ui_comment_shot(name: str) -> Path:
-    width = 1500
-    pad = 34
-    top_h = 104
-    lines = (PROJECT / "reports" / "cml_report.md").read_text(encoding="utf-8").splitlines()
-    font = ImageFont.truetype(FONT_MONO, 17)
-    font_sans = ImageFont.truetype(FONT_SANS, 15)
-    font_title = ImageFont.truetype(FONT_SANS, 19)
-
-    wrapped: list[tuple[str, str]] = []
-    for line in lines:
-        if len(line) <= 108:
-            wrapped.append((line, line))
-        else:
-            for piece in textwrap.wrap(line, width=108, subsequent_indent="  "):
-                wrapped.append((piece, piece))
-
-    body_h = 34 + len(wrapped) * 28 + 30
-    height = top_h + body_h + pad * 2
-    img = PILImage.new("RGB", (width, height), UI_BG)
-    draw = ImageDraw.Draw(img)
-    _ui_header(
-        draw,
-        width,
-        "github-actions[bot] commented on pull request #1",
-        "MLOps Pipeline (DVC + CML + Hugging Face) — rapport CML",
-    )
-
-    # Carte du commentaire
-    draw.rounded_rectangle(
-        [pad, top_h + 20, width - pad, height - pad - 4], radius=12,
-        fill=UI_PANEL, outline=UI_BORDER, width=2,
-    )
-    draw.ellipse([pad + 22, top_h + 40, pad + 62, top_h + 80], fill=UI_BLUE)
-    draw.text((pad + 34, top_h + 47), "gh", font=font_sans, fill="#0d1117")
-    draw.text((pad + 78, top_h + 44), "github-actions[bot]", font=font_title, fill=UI_TEXT)
-
-    y = top_h + 104
-    for raw, _ in wrapped:
-        color = UI_MUTED
-        if raw.startswith("#"):
-            color = UI_BLUE
-        elif raw.startswith("**"):
-            color = UI_TEXT
-        elif raw.startswith("|"):
-            color = UI_MUTED
-        draw.text((pad + 32, y), raw, font=font, fill=color)
-        y += 28
-
     SHOTS.mkdir(parents=True, exist_ok=True)
     path = SHOTS / f"{name}.png"
     img.save(path, "PNG")
@@ -976,7 +921,7 @@ def figure_flowable(fig) -> list:
     path = fig["path"]
     with PILImage.open(path) as im:
         iw, ih = im.size
-    width = 17.0 * cm
+    width = fig.get("width", 17.0) * cm
     height = width * ih / iw
     return [
         Image(str(path), width=width, height=height),
@@ -1125,8 +1070,8 @@ def build() -> None:
     story.append(
         kpi_row(
             [
-                ("0.9333", "Accuracy test split", TEAL),
-                ("0.9867", "Accuracy données complètes", NAVY),
+                ("0.9667", "Accuracy test split (modèle déployé)", TEAL),
+                ("0.9933", "Accuracy données complètes (déployé)", NAVY),
                 ("4", "Stages DVC automatisés", HF_YELLOW),
                 ("1.09 GB", "Image Docker vérifiée", RED),
             ]
@@ -1482,32 +1427,61 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
     story.append(p("9. Test end-to-end avec une Pull Request", H1))
     story.append(
         p(
-            "La procédure est la suivante : créer une branche <i>feature/test-mlops</i>, modifier "
-            "un hyperparamètre dans <i>params.yaml</i> (par exemple <i>max_depth: 5 → 4</i>), "
-            "commiter puis pousser. La Pull Request déclenche le workflow. CML publie les "
-            "métriques en commentaire ; les étapes de commit, <i>dvc push</i> et <i>git push</i> "
-            "sont ignorées puisque l'événement est une PR.",
+            "Le test a été exécuté sur la branche <i>feature/test-mlops</i> : seul "
+            "<i>params.yaml</i> change, avec <i>max_depth</i> ramené de 5 à 4. La branche est "
+            "poussée, puis la Pull Request <b>#1</b> est ouverte vers <i>main</i>. Le workflow "
+            "s'exécute sur l'événement <i>pull_request</i> : <i>dvc pull</i>, <i>dvc repro</i>, "
+            "génération du rapport et publication du commentaire CML. Les étapes de commit, "
+            "<i>dvc push</i> et <i>git push</i> sont ignorées puisque l'événement est une PR.",
+        )
+    )
+    story.append(
+        p(
+            "Le job <i>run-pipeline</i> s'est terminé avec succès et le commentaire a été publié "
+            "par <i>github-actions[bot]</i>. Avec <i>max_depth: 4</i>, l'accuracy passe à "
+            "<b>0.9667</b> sur le jeu de test et <b>0.9933</b> sur les données complètes, contre "
+            "0.9333 et 0.9867 avec <i>max_depth: 5</i>.",
         )
     )
     story.append(
         KeepTogether(
-            [Paragraph("Figure 14 — Rendu attendu du commentaire CML", H2)]
+            [Paragraph("Figure 14 — Commentaire CML publié dans la Pull Request #1", H2)]
             + figure_flowable(
                 {
-                    "path": ui_comment_shot("12_cml_comment"),
-                    "caption": "Vue schématique du commentaire publié par github-actions[bot] dans "
-                    "la Pull Request. Le contenu est celui de reports/cml_report.md.",
+                    "path": SHOTS / "rapport_CML_Au_PR.png",
+                    "width": 16.0,
+                    "caption": "Capture du commentaire publié par github-actions[bot] dans la "
+                    "Pull Request #1 : résumé des métriques et importances des variables. Le "
+                    "contenu provient de reports/cml_report.md.",
                 }
             )
         )
     )
     story.append(
         p(
-            "Après fusion, le workflow se relance sur <i>main</i> : le stage <i>deploy</i> promeut "
-            "le modèle si l'accuracy s'améliore, le bot publie <i>dvc.lock</i> et <i>metrics/</i>, "
-            "<b>dvc push</b> envoie le nouveau modèle vers Hugging Face, puis <b>git push</b> "
-            "publie le commit. Le job <i>build-and-push-image</i> construit et pousse ensuite "
-            "<i>iris-production:latest</i> sur ghcr.io.",
+            "Après fusion, le workflow se relance sur <i>main</i> et s'achève avec succès "
+            "(run <i>49009842675</i>). L'accuracy du nouveau modèle (0.9667 et 0.9933) dépasse "
+            "celle du modèle en production (0.9333 et 0.9867) : le stage <i>deploy</i> promeut "
+            "donc <i>models/random_forest.pkl</i> en <i>models/production_model.pkl</i> et met à "
+            "jour <i>best_metrics.json</i>. Le bot publie <i>dvc.lock</i> et <i>metrics/</i>, "
+            "<b>dvc push</b> envoie les nouveaux objets vers Hugging Face, <b>git push</b> publie "
+            "le commit <i>1955ddc</i>, puis le job <i>build-and-push-image</i> construit et pousse "
+            "<i>iris-production:latest</i> sur ghcr.io. <i>main</i> conserve ainsi "
+            "<i>max_depth: 4</i>.",
+        )
+    )
+    story.append(
+        KeepTogether(
+            [Paragraph("Figure 15 — Dépôt GitHub après fusion de la Pull Request", H2)]
+            + figure_flowable(
+                {
+                    "path": SHOTS / "githubRepo.png",
+                    "width": 16.0,
+                    "caption": "Capture du dépôt GitHub : le commit de merge de la Pull Request "
+                    "#1 apparaît en tête, avec l'arborescence versionnée (workflow, dvc.lock, "
+                    "metrics/, scripts/, rapport/).",
+                }
+            )
         )
     )
     story.append(

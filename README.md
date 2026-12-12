@@ -252,7 +252,9 @@ git push
 
 Le rapport détaillé avec captures est disponible dans `rapport.pdf`. Le graphe du
 pipeline est décrit dans `rapport/graphs/pipeline.mmd` et rendu en image par
-Mermaid CLI. Pour régénérer le rapport :
+Mermaid CLI. Les figures 14 et 15 sont de vraies captures de la Pull Request #1
+et du dépôt GitHub, stockées dans `rapport/screenshots/`. Pour régénérer le
+rapport :
 
 ```bash
 ./rapport/render_graphs.sh          # Node.js requis (npx)
