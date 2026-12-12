@@ -797,6 +797,62 @@ def make_table(rows, col_widths, header=True, align=None, font_size=9):
     return t
 
 
+def kpi_row(items) -> Table:
+    """Petites cartes de résultats : (valeur, libellé, couleur)."""
+    cells = []
+    for value, label, color in items:
+        value_style = ParagraphStyle(
+            "KPIValue",
+            fontName="Helvetica-Bold",
+            fontSize=20,
+            leading=23,
+            alignment=TA_CENTER,
+            textColor=color,
+        )
+        label_style = ParagraphStyle(
+            "KPILabel",
+            fontName="Helvetica",
+            fontSize=8.2,
+            leading=10.5,
+            alignment=TA_CENTER,
+            textColor=GRAY,
+        )
+        inner = Table(
+            [
+                [Paragraph(value, value_style)],
+                [Paragraph(label, label_style)],
+            ],
+            colWidths=[3.95 * cm],
+        )
+        inner.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f7fbfa")),
+                    ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#d8e8e4")),
+                    ("TOPPADDING", (0, 0), (0, 0), 8),
+                    ("BOTTOMPADDING", (0, 1), (0, 1), 7),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
+        cells.append(inner)
+
+    outer = Table([cells], colWidths=[4.25 * cm] * len(items))
+    outer.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+    return outer
+
+
 def code_block(text: str, font_size=7.6, leading=9.8) -> Table:
     style = ParagraphStyle(
         "CodeBlock",
@@ -978,6 +1034,18 @@ def build() -> None:
     story.append(bullet("Les secrets CI s'appellent <b>HF_ACCESS_KEY_ID</b> et <b>HF_SECRET_ACCESS_KEY</b>, puis sont exposés sous les noms AWS_* lus par DVC/s3fs."))
     story.append(bullet("L'endpoint et la région sont ceux de Hugging Face (<i>s3.hf.co/moussll</i>, <i>us-east-1</i>) au lieu de Backblaze."))
     story.append(bullet("Les identifiants restent dans <b>.dvc/config.local</b> et dans les secrets GitHub ; ils ne sont jamais versionnés ni copiés dans l'image."))
+    story.append(Spacer(1, 0.25 * cm))
+    story.append(p("Résultats clés", H2))
+    story.append(
+        kpi_row(
+            [
+                ("0.9333", "Accuracy test split", TEAL),
+                ("0.9867", "Accuracy données complètes", NAVY),
+                ("4", "Stages DVC automatisés", HF_YELLOW),
+                ("1.09 GB", "Image Docker vérifiée", RED),
+            ]
+        )
+    )
 
     # ---------------- 2. Architecture ----------------
     story.append(p("2. Architecture et structure du projet", H1))
