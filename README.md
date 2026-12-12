@@ -88,6 +88,9 @@ Le pipeline est déclaré dans `dvc.yaml` :
 | `evaluate` | `models/random_forest.pkl`, `data/iris_preprocessed.csv`, `src/evaluate.py` | `metrics/eval_metrics.json`, `metrics/class_metrics.json` |
 | `deploy` | `models/random_forest.pkl`, `metrics/eval_metrics.json`, `scripts/deploy.py` | `models/production_model.pkl`, `metrics/best_metrics.json` |
 
+Le graphe complet est décrit dans `rapport/graphs/pipeline.mmd` (source Mermaid)
+et rendu en image dans le rapport.
+
 Les hyperparamètres sont dans `params.yaml` :
 
 ```yaml
@@ -244,5 +247,12 @@ git commit -m "Exercise 4: full MLOps integration with Hugging Face remote"
 git push
 ```
 
-Le rapport détaillé avec captures est disponible dans `rapport.pdf`. Pour le
-régénérer : `pip install reportlab pillow` puis `python rapport/generate_rapport.py`.
+Le rapport détaillé avec captures est disponible dans `rapport.pdf`. Le graphe du
+pipeline est décrit dans `rapport/graphs/pipeline.mmd` et rendu en image par
+Mermaid CLI. Pour régénérer le rapport :
+
+```bash
+./rapport/render_graphs.sh          # Node.js requis (npx)
+pip install reportlab pillow
+python rapport/generate_rapport.py
+```

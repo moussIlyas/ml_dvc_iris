@@ -1,0 +1,30 @@
+%% Pipeline DVC du projet Iris — prepare -> train -> evaluate -> deploy
+%% Source unique du graphe : l'image est générée par ./rapport/render_graphs.sh
+flowchart TB
+    classDef source fill:#eef6f4,stroke:#0f766e,stroke-width:1.6px,color:#1e3a5f
+    classDef stage fill:#1e3a5f,stroke:#1e3a5f,stroke-width:1.6px,color:#ffffff
+    classDef data fill:#f7fbfa,stroke:#9fc9c2,stroke-width:1.2px,color:#1f2933
+    classDef model fill:#e8f1f8,stroke:#1e3a5f,stroke-width:1.4px,color:#1e3a5f
+    classDef metric fill:#fff8e6,stroke:#c98a00,stroke-width:1.2px,color:#5b3d00
+
+    RAW["data/iris.csv<br/><small>source versionnée par DVC</small>"]:::source
+    PARAMS["params.yaml<br/><small>hyperparamètres suivis</small>"]:::source
+
+    RAW --> PREP["prepare<br/><small>preprocess.py</small>"]:::stage
+    PREP --> CLEAN["data/iris_preprocessed.csv"]:::data
+
+    CLEAN --> TRAIN["train<br/><small>train.py</small>"]:::stage
+    PARAMS --> TRAIN
+    TRAIN --> MODEL["models/random_forest.pkl"]:::model
+    TRAIN --> TM["metrics/train_metrics.json"]:::metric
+    TRAIN --> FI["metrics/feature_importances.json"]:::metric
+
+    MODEL --> EVAL["evaluate<br/><small>evaluate.py</small>"]:::stage
+    CLEAN --> EVAL
+    EVAL --> EM["metrics/eval_metrics.json"]:::metric
+    EVAL --> CM["metrics/class_metrics.json"]:::metric
+
+    MODEL --> DEPLOY["deploy<br/><small>deploy.py</small>"]:::stage
+    EM --> DEPLOY
+    DEPLOY --> PROD["models/production_model.pkl"]:::model
+    DEPLOY --> BEST["metrics/best_metrics.json"]:::metric

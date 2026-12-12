@@ -1,0 +1,15 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Noto Sans, DejaVu Sans, sans-serif",
+    "fontSize": "16px",
+    "lineColor": "#7a8b9a",
+    "edgeLabelBackground": "#ffffff"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "nodeSpacing": 28,
+    "rankSpacing": 28,
+    "padding": 10
+  }
+}

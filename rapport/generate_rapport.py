@@ -341,40 +341,20 @@ add_figure(
     ],
 )
 
-add_figure(
-    "03_dag",
-    "Terminal — graphe du pipeline",
-    "dvc dag matérialise l'enchaînement prepare → train → evaluate → deploy, avec data/iris.csv.dvc comme entrée.",
-    [
-        (C, "dvc dag"),
-        (O, "    +-------------------+"),
-        (O, "    | data/iris.csv.dvc |"),
-        (O, "    +-------------------+"),
-        (O, "               *"),
-        (O, "               *"),
-        (O, "               *"),
-        (O, "         +---------+"),
-        (O, "         | prepare |"),
-        (O, "         +---------+"),
-        (O, "         **        **"),
-        (O, "       **            **"),
-        (O, "      *                **"),
-        (O, "+-------+                *"),
-        (O, "| train |*               *"),
-        (O, "+-------+ ****           *"),
-        (O, "    *         ***        *"),
-        (O, "    *            ****    *"),
-        (O, "    *                **  *"),
-        (O, "    *              +----------+"),
-        (O, "     **            | evaluate |"),
-        (O, "       **          +----------+"),
-        (O, "         **        **"),
-        (O, "           **    **"),
-        (O, "             *  *"),
-        (O, "          +--------+"),
-        (O, "          | deploy |"),
-        (O, "          +--------+"),
-    ],
+# Graphe du pipeline : image générée depuis rapport/graphs/pipeline.mmd
+# par ./rapport/render_graphs.sh (Mermaid CLI).
+PIPELINE_IMAGE = SHOTS / "pipeline_dag.png"
+if not PIPELINE_IMAGE.exists():
+    raise SystemExit(
+        f"Image manquante : {PIPELINE_IMAGE}\n"
+        "Générez-la avec : ./rapport/render_graphs.sh"
+    )
+FIGURES.append(
+    {
+        "path": PIPELINE_IMAGE,
+        "caption": "Graphe du pipeline DVC généré depuis rapport/graphs/pipeline.mmd : "
+        "prepare → train → evaluate → deploy, avec les dépendances et les artefacts suivis.",
+    }
 )
 
 add_figure(
@@ -1276,6 +1256,15 @@ def build() -> None:
         )
     )
     story.append(
+        p(
+            "Le graphe met en évidence les dépendances réelles entre les stages : "
+            "<i>evaluate</i> consomme le dataset prétraité et le modèle, tandis que "
+            "<i>deploy</i> compare les métriques d'évaluation à la référence "
+            "<i>best_metrics.json</i>. Les fichiers <i>metrics/*.json</i> restent versionnés dans "
+            "Git (<i>cache: false</i>) ; le dataset et les modèles passent par DVC.",
+        )
+    )
+    story.append(
         KeepTogether(
             [p("Figure 5 — Exécution complète avec dvc repro", H2)] + figure_flowable(FIGURES[3])
         )
@@ -1474,16 +1463,6 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
             "commande par défaut <i>dvc pull && dvc repro</i> prendra le relais après le "
             f"{code('dvc push')} vers Hugging Face. Aucun secret n'apparaît dans "
             f"{code('docker history')}.",
-        )
-    )
-    story.append(
-        callout(
-            "Bonne pratique",
-            "Ne jamais écrire <b>ENV AWS_SECRET_ACCESS_KEY=...</b>, ni copier "
-            "<b>.dvc/config.local</b> dans l'image. Toute personne qui récupère l'image pourrait "
-            "lire la clé dans l'historique des couches.",
-            color=RED,
-            bg="#fdf3f2",
         )
     )
     story.append(
