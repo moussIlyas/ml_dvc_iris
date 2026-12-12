@@ -1,115 +1,242 @@
-# Exercice 1 – Configuration DVC (Projet Iris) – remote local puis Backblaze B2
+# Exercice 4 – Intégration MLOps complète (Projet Iris) – variante Hugging Face
 
-Ce projet accompagne l'Exercice 1 du chapitre 4 (DVC) : configuration de DVC et préparation
-du dataset *Iris*. On commence avec un **remote local** (`localremote`, dossier `../dvc_storage`),
-puis on passe à un **stockage distant Backblaze B2** (compatible S3, remote `b2remote`).
-Le document de référence est `Exercice_1_Configuration_DVC_B2.pdf`.
+Ce projet prolonge l'Exercice 1 (DVC + Iris) avec l'intégration MLOps complète de
+l'Exercice 4 : pipeline DVC `prepare → train → evaluate → deploy`, métriques,
+workflow GitHub Actions + CML, containerisation Docker et promotion automatique
+du meilleur modèle.
+
+Le stockage distant demandé par l'énoncé est **Backblaze B2**. Dans ce projet, il
+est remplacé par le **remote Hugging Face compatible S3 déjà configuré**
+(`hfremote`, `s3://MLTP-dvc/dvc-store/iris`). Le reste de la démarche est identique.
+Le document de référence est `Exercice_4_Integration_MLOps_B2.pdf`.
 
 ## 1. Prérequis
 
 - Python 3.10+ (3.11 recommandé), `pip`, `git`
-- Un compte Backblaze B2 gratuit (10 Go, sans carte bancaire) pour l'étape 8
+- Docker (pour l'étape 3)
+- Un compte GitHub avec Actions activé
+- Les identifiants S3 Hugging Face (access key / secret key) déjà utilisés pour
+  `hfremote`
 
-## 2. Installation (Windows PowerShell)
+## 2. Installation
 
-```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Windows : .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-dvc --version          # 3.63.0
+dvc --version                    # 3.63.0
 ```
 
-Linux / macOS : `python3 -m venv .venv`, puis `source .venv/bin/activate`.
+`requirements.txt` contient `dvc[s3]==3.63.0` (support S3, utilisé pour joindre
+Hugging Face), `pathspec<1` (DVC 3.63.0 casse avec `pathspec` 1.x :
+`cannot import name '_DIR_MARK'`), ainsi que `pandas`, `scikit-learn`, `pyyaml`
+et `joblib`.
 
-`requirements.txt` contient `dvc[s3]==3.63.0` (support S3, nécessaire pour B2) et
-`pathspec<1` : DVC 3.63.0 dépend de `pathspec` sans borne haute, et `pathspec` 1.x a supprimé
-une fonction interne utilisée par DVC (erreur `cannot import name '_DIR_MARK'`).
+## 3. Remote Hugging Face (inchangé)
 
-## 3. Étapes 1 à 7 – remote local
+La configuration est déjà versionnée dans `.dvc/config` :
 
-```powershell
-git init
-git add README.md .gitignore requirements.txt data/.gitkeep
-git commit -m "Initial commit: create project structure"
-
-dvc init                         # crée et indexe .dvc/config, .dvc/.gitignore, .dvcignore
-git commit -m "Initialize DVC in project"
-
-mkdir ../dvc_storage
-dvc remote add -d localremote ../dvc_storage
-git add .dvc/config
-git commit -m "Configure local DVC remote"
-
-python scripts/download_iris.py
-dvc add data/iris.csv
-git add data/.gitignore data/iris.csv.dvc scripts/download_iris.py
-git commit -m "Add raw Iris dataset tracked by DVC"
-
-python scripts/preprocess.py
-dvc add data/iris_preprocessed.csv
-git add data/iris_preprocessed.csv.dvc data/.gitignore scripts/preprocess.py
-git commit -m "Add preprocessed Iris dataset tracked by DVC"
-
-dvc push
-Remove-Item data\iris_preprocessed.csv, data\iris.csv
-Remove-Item -Recurse -Force .dvc\cache   # sinon dvc pull restaure depuis le cache, pas depuis le remote
-dvc pull
+```ini
+[core]
+    remote = hfremote
+['remote "localremote"']
+    url = ../../dvc_storage
+['remote "hfremote"']
+    url = s3://MLTP-dvc/dvc-store/iris
+    endpointurl = https://s3.hf.co/moussll
+    region = us-east-1
 ```
 
-## 4. Étape 8 – Backblaze B2
+`hfremote` est le remote par défaut ; `localremote` reste disponible comme copie
+locale de secours. Ni l'endpoint ni la région ne sont des secrets.
 
-1. Créer le bucket **privé** `mlops-dvc-votrenom-2026` (région EU Central choisie à l'inscription),
-   cycle de vie « Conserver uniquement la dernière version du fichier ». Relever l'endpoint
-   affiché sur la fiche du bucket (ex. `s3.eu-central-003.backblazeb2.com`).
-2. Créer la clé d'application **restreinte** `dvc-ci-key` : ce bucket uniquement, *Read and Write*,
-   préfixe `dvc-storage/`. Noter `keyID` et `applicationKey` (affichée une seule fois).
-   Jamais la *Master Application Key*.
-3. Déclarer le remote B2 (remote par défaut) et versionner la configuration :
-
-```powershell
-dvc remote add -d b2remote s3://mlops-dvc-votrenom-2026/dvc-storage/iris
-dvc remote modify b2remote endpointurl https://s3.eu-central-003.backblazeb2.com
-dvc remote modify b2remote region eu-central-003
-git add .dvc/config
-git commit -m "Configure Backblaze B2 remote (default)"
-```
-
-4. Fournir les identifiants **hors de Git** :
+Fournir les identifiants **hors de Git**, au choix :
 
 Option A – variables d'environnement (terminal courant) :
 
-```powershell
-$env:AWS_ACCESS_KEY_ID = "<keyID>"
-$env:AWS_SECRET_ACCESS_KEY = "<applicationKey>"
-$env:AWS_DEFAULT_REGION = "eu-central-003"
-$env:AWS_REQUEST_CHECKSUM_CALCULATION = "when_required"
-$env:AWS_RESPONSE_CHECKSUM_VALIDATION = "when_required"
+```bash
+export AWS_ACCESS_KEY_ID="<HF_ACCESS_KEY_ID>"
+export AWS_SECRET_ACCESS_KEY="<HF_SECRET_ACCESS_KEY>"
+export AWS_DEFAULT_REGION="us-east-1"
+export AWS_REQUEST_CHECKSUM_CALCULATION="when_required"
+export AWS_RESPONSE_CHECKSUM_VALIDATION="when_required"
 ```
 
-Option B – fichier `.dvc/config.local` (exclu de Git par `.dvc/.gitignore`) :
+Option B – fichier local non versionné :
 
-```powershell
-dvc remote modify --local b2remote access_key_id "<keyID>"
-dvc remote modify --local b2remote secret_access_key "<applicationKey>"
+```bash
+dvc remote modify --local hfremote access_key_id "<HF_ACCESS_KEY_ID>"
+dvc remote modify --local hfremote secret_access_key "<HF_SECRET_ACCESS_KEY>"
+git check-ignore -v .dvc/config.local
 ```
 
-5. Pousser, vérifier, restaurer :
+`.dvc/config.local` est exclu par `.dvc/.gitignore` : il ne doit jamais être
+committé ni copié dans une image Docker.
 
-```powershell
-dvc push                         # vers b2remote (remote par défaut)
-dvc status -c                    # Cache and remote 'b2remote' are in sync.
-Remove-Item data\iris.csv, data\iris_preprocessed.csv
-Remove-Item -Recurse -Force .dvc\cache
-dvc pull                         # restauration depuis B2
-dvc remote list                  # les deux remotes coexistent
-dvc remote default               # b2remote
-dvc push -r localremote          # pousser explicitement vers le remote local
+## 4. Pipeline DVC
+
+```bash
+dvc repro
 ```
 
-Dans la console B2 (*Browse Files*), les objets apparaissent sous `dvc-storage/iris/files/md5/`.
+Le pipeline est déclaré dans `dvc.yaml` :
 
-## 5. Sécurité
+| Stage | Entrées | Sorties |
+|-------|---------|---------|
+| `prepare` | `data/iris.csv`, `scripts/preprocess.py` | `data/iris_preprocessed.csv` |
+| `train` | `data/iris_preprocessed.csv`, `src/train.py`, `params.yaml` | `models/random_forest.pkl`, `metrics/train_metrics.json`, `metrics/feature_importances.json` |
+| `evaluate` | `models/random_forest.pkl`, `data/iris_preprocessed.csv`, `src/evaluate.py` | `metrics/eval_metrics.json`, `metrics/class_metrics.json` |
+| `deploy` | `models/random_forest.pkl`, `metrics/eval_metrics.json`, `scripts/deploy.py` | `models/production_model.pkl`, `metrics/best_metrics.json` |
 
-- Les identifiants B2 ne vont **jamais** dans Git (ni dans `.dvc/config`, ni dans le code).
-- Si une clé fuit : la supprimer dans B2 (*Application Keys* → *Delete Key*) et en recréer une ;
-  la retirer du dernier commit ne suffit pas (elle reste dans l'historique).
+Les hyperparamètres sont dans `params.yaml` :
+
+```yaml
+data:
+  test_size: 0.2
+  random_state: 42
+
+model:
+  n_estimators: 100
+  max_depth: 5
+  random_state: 42
+```
+
+Résultat observé en local :
+
+```text
+Accuracy (test): 0.9333
+Accuracy (données complètes): 0.9867
+Accuracy actuelle : 0.9867
+Meilleure accuracy précédente : -1.0000
+Nouveau meilleur modèle détecté. Déploiement en production...
+```
+
+Les métriques (`cache: false`) sont versionnées dans Git. Le modèle et les
+données sont gérés par DVC : `dvc push` les envoie vers `hfremote`, `dvc pull`
+les restaure.
+
+### Promotion du meilleur modèle
+
+`scripts/deploy.py` compare `accuracy_full_data` à la meilleure accuracy connue
+dans `metrics/best_metrics.json`. Si le modèle courant est meilleur, il copie
+`models/random_forest.pkl` vers `models/production_model.pkl` et met à jour
+`best_metrics.json`.
+
+Le stage `deploy` utilise `persist: true` sur ses sorties : DVC ne les supprime
+pas avant d'exécuter le script, ce qui permet de lire le meilleur score
+précédent. Sans cela, `best_metrics.json` serait effacé avant lecture et
+« Meilleure accuracy précédente » afficherait toujours `-1.0000`.
+
+Test avec un modèle volontairement moins bon (`max_depth: 2`) :
+
+```text
+Accuracy actuelle : 0.9600
+Meilleure accuracy précédente : 0.9867
+Accuracy non améliorée. Aucun déploiement effectué.
+```
+
+## 5. Rapport CML
+
+```bash
+python scripts/generate_cml_report.py
+cat reports/cml_report.md
+```
+
+Le script lit les quatre fichiers de métriques et produit un rapport Markdown
+(tableaux d'importances et de F1 par classe), sans image. C'est ce rapport que
+CML publie dans la Pull Request.
+
+## 6. GitHub Actions + CML
+
+Le workflow est dans `.github/workflows/mlops-pipeline.yml`. Secrets à créer dans
+**Settings → Secrets and variables → Actions** :
+
+| Nom du secret | Valeur |
+|---------------|--------|
+| `HF_ACCESS_KEY_ID` | access key Hugging Face |
+| `HF_SECRET_ACCESS_KEY` | secret key Hugging Face |
+| `HF_DEFAULT_REGION` | optionnel, `us-east-1` par défaut |
+
+Le workflow expose ces secrets sous les noms `AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY` lus par DVC/s3fs, jamais dans un fichier versionné.
+
+Déroulement :
+
+1. `dvc pull` restaure données et modèles depuis Hugging Face ;
+2. `dvc repro` réexécute `prepare`, `train`, `evaluate` et `deploy` ;
+3. le rapport CML est publié en commentaire de Pull Request et dans le résumé du run ;
+4. sur `main` uniquement : le bot commite `dvc.lock` et `metrics/`, exécute
+   `dvc push` **avant** `git push`, avec `[skip ci]` pour éviter une boucle ;
+5. le job `build-and-push-image` publie `iris-production:latest` sur ghcr.io.
+
+## 7. Docker
+
+```bash
+docker build -t ml-dvc-iris:latest .
+
+docker run --rm \
+  -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
+  ml-dvc-iris:latest
+```
+
+Variante avec un fichier `hf.env` (ignoré par Git et Docker) :
+
+```bash
+docker run --rm --env-file hf.env ml-dvc-iris:latest
+```
+
+L'image exécute `dvc pull && dvc repro`. Les identifiants sont fournis **à
+l'exécution** : aucun `ENV`, `ARG` ou `COPY .dvc/config.local` dans l'image.
+`.dockerignore` exclut `.git`, `.dvc/cache`, `.dvc/config.local`, les données et
+les modèles, sauf `models/production_model.pkl` nécessaire à l'image de
+production.
+
+## 8. Test end-to-end avec une Pull Request
+
+```bash
+git checkout -b feature/test-mlops
+# modifier params.yaml, par exemple max_depth: 5 -> 4
+git add params.yaml
+git commit -m "Test: change max_depth for CI"
+git push -u origin feature/test-mlops
+```
+
+Ouvrir une Pull Request vers `main` : le workflow se déclenche, `dvc pull` et
+`dvc repro` s'exécutent, CML commente les métriques. Une PR ne pousse rien vers
+Hugging Face et ne modifie pas `main`. Après fusion, le stage `deploy` promeut le
+modèle si l'accuracy s'améliore, le bot publie `dvc.lock`/`metrics/`, puis
+l'image de production est publiée sur ghcr.io.
+
+Récupérer ensuite le travail de la CI :
+
+```bash
+git checkout main
+git pull
+dvc pull
+cat metrics/best_metrics.json
+```
+
+## 9. Sécurité
+
+- Les identifiants Hugging Face ne vont **jamais** dans Git, dans le code, dans
+  les logs ni dans l'image Docker.
+- `.dvc/config.local` et `hf.env` sont ignorés.
+- En cas de fuite : révoquer la clé côté Hugging Face et en créer une nouvelle ;
+  la retirer du dernier commit ne suffit pas, elle reste dans l'historique Git.
+
+## 10. Récapitulatif des commandes
+
+```bash
+pip install -r requirements.txt
+dvc pull
+dvc repro
+python scripts/generate_cml_report.py
+dvc push
+docker build -t ml-dvc-iris:latest .
+git add dvc.yaml dvc.lock params.yaml src/ scripts/ metrics/ models/.gitignore \
+        .github/ Dockerfile .dockerignore .gitattributes requirements.txt README.md
+git commit -m "Exercise 4: full MLOps integration with Hugging Face remote"
+git push
+```
+
+Le rapport détaillé avec captures est disponible dans `rapport.pdf`.
