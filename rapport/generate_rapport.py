@@ -1171,6 +1171,29 @@ def build() -> None:
             "puisqu'il partage la même empreinte md5.",
         )
     )
+    story.append(
+        KeepTogether(
+            [Paragraph("Figure 4 — Bucket Hugging Face du remote", H2)]
+            + figure_flowable(
+                {
+                    "path": SHOTS / "huggingface.png",
+                    "width": 16.0,
+                    "caption": "Capture du bucket privé moussll/MLTP-dvc : le préfixe dvc-store/ "
+                    "contient les objets DVC, avec 155 fichiers pour 48,7 Mo.",
+                }
+            )
+        )
+    )
+    story.append(
+        p(
+            "L'interface web de Hugging Face montre le bucket <b>MLTP-dvc</b> et son préfixe "
+            "<i>dvc-store/</i>, qui correspond à l'URL <i>s3://MLTP-dvc/dvc-store/iris</i>. DVC y "
+            "range les objets par empreinte md5 ; les dossiers <i>mlflow-artifacts</i> et "
+            "<i>mlops-artifacts</i> proviennent d'autres travaux et ne sont pas utilisés par ce "
+            "pipeline. Après le test de Pull Request, les objets du modèle <i>max_depth: 4</i> ont "
+            "été ajoutés par la CI.",
+        )
+    )
 
     # ---------------- 4. Pipeline DVC ----------------
     story.append(p("4. Pipeline DVC complet", H1))
@@ -1198,7 +1221,7 @@ def build() -> None:
     story.append(Spacer(1, 0.2 * cm))
     story.append(
         KeepTogether(
-            [p("Figure 4 — Graphe du pipeline", H2)] + figure_flowable(FIGURES[2])
+            [p("Figure 5 — Graphe du pipeline", H2)] + figure_flowable(FIGURES[2])
         )
     )
     story.append(
@@ -1212,7 +1235,7 @@ def build() -> None:
     )
     story.append(
         KeepTogether(
-            [p("Figure 5 — Exécution complète avec dvc repro", H2)] + figure_flowable(FIGURES[3])
+            [p("Figure 6 — Exécution complète avec dvc repro", H2)] + figure_flowable(FIGURES[3])
         )
     )
     story.append(
@@ -1237,7 +1260,7 @@ def build() -> None:
     )
     story.append(
         KeepTogether(
-            [p("Figure 6 — Métriques DVC et meilleure accuracy", H2)] + figure_flowable(FIGURES[4])
+            [p("Figure 7 — Métriques DVC et meilleure accuracy", H2)] + figure_flowable(FIGURES[4])
         )
     )
     story.append(
@@ -1264,7 +1287,7 @@ def build() -> None:
     )
     story.append(
         KeepTogether(
-            [p("Figure 7 — Génération du rapport CML", H2)] + figure_flowable(FIGURES[5])
+            [p("Figure 8 — Génération du rapport CML", H2)] + figure_flowable(FIGURES[5])
         )
     )
 
@@ -1282,12 +1305,12 @@ def build() -> None:
     )
     story.append(
         KeepTogether(
-            [p("Figure 8 — Un modèle moins bon n'est pas promu", H2)] + figure_flowable(FIGURES[6])
+            [p("Figure 9 — Un modèle moins bon n'est pas promu", H2)] + figure_flowable(FIGURES[6])
         )
     )
     story.append(
         KeepTogether(
-            [p("Figure 9 — Modèle de production et référence", H2)] + figure_flowable(FIGURES[7])
+            [p("Figure 10 — Modèle de production et référence", H2)] + figure_flowable(FIGURES[7])
         )
     )
     story.append(
@@ -1316,7 +1339,7 @@ def build() -> None:
     )
     story.append(
         KeepTogether(
-            [p("Figure 10 — Extrait du workflow", H2)] + figure_flowable(FIGURES[9])
+            [p("Figure 11 — Extrait du workflow", H2)] + figure_flowable(FIGURES[9])
         )
     )
     story.append(p("Secrets et déroulement", H2))
@@ -1335,7 +1358,7 @@ def build() -> None:
     story.append(Spacer(1, 0.2 * cm))
     story.append(
         KeepTogether(
-            [Paragraph("Figure 11 — Secrets GitHub utilisés par le workflow", H2)]
+            [Paragraph("Figure 12 — Secrets GitHub utilisés par le workflow", H2)]
             + figure_flowable(
                 {
                     "path": ui_secrets_shot("11_secrets"),
@@ -1406,7 +1429,7 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
     story.append(
         p(
             "L'image a été construite et le modèle de production embarqué a été rechargé en local "
-            "(figure 13). La construction installe <i>dvc[s3]</i> et les bibliothèques ML ; la "
+            "(figure 14). La construction installe <i>dvc[s3]</i> et les bibliothèques ML ; la "
             "commande par défaut <i>dvc pull && dvc repro</i> prendra le relais après le "
             f"{code('dvc push')} vers Hugging Face. Aucun secret n'apparaît dans "
             f"{code('docker history')}.",
@@ -1414,12 +1437,12 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
     )
     story.append(
         KeepTogether(
-            [p("Figure 12 — Construction de l'image", H2)] + figure_flowable(FIGURES[10])
+            [p("Figure 13 — Construction de l'image", H2)] + figure_flowable(FIGURES[10])
         )
     )
     story.append(
         KeepTogether(
-            [p("Figure 13 — Modèle embarqué dans l'image", H2)] + figure_flowable(FIGURES[11])
+            [p("Figure 14 — Modèle embarqué dans l'image", H2)] + figure_flowable(FIGURES[11])
         )
     )
 
@@ -1445,7 +1468,7 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
     )
     story.append(
         KeepTogether(
-            [Paragraph("Figure 14 — Commentaire CML publié dans la Pull Request #1", H2)]
+            [Paragraph("Figure 15 — Commentaire CML publié dans la Pull Request #1", H2)]
             + figure_flowable(
                 {
                     "path": SHOTS / "rapport_CML_Au_PR.png",
@@ -1472,7 +1495,7 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
     )
     story.append(
         KeepTogether(
-            [Paragraph("Figure 15 — Dépôt GitHub après fusion de la Pull Request", H2)]
+            [Paragraph("Figure 16 — Dépôt GitHub après fusion de la Pull Request", H2)]
             + figure_flowable(
                 {
                     "path": SHOTS / "githubRepo.png",
