@@ -1119,7 +1119,7 @@ def build() -> None:
     story.append(bullet("<b>b2remote</b> est remplacé par <b>hfremote</b>, déjà configuré et laissé inchangé."))
     story.append(bullet("Les secrets CI s'appellent <b>HF_ACCESS_KEY_ID</b> et <b>HF_SECRET_ACCESS_KEY</b>, puis sont exposés sous les noms AWS_* lus par DVC/s3fs."))
     story.append(bullet("L'endpoint et la région sont ceux de Hugging Face (<i>s3.hf.co/moussll</i>, <i>us-east-1</i>) au lieu de Backblaze."))
-    story.append(bullet("Les identifiants restent dans <b>.dvc/config.local</b> et dans les secrets GitHub ; ils ne sont jamais versionnés ni copiés dans l'image."))
+    story.append(bullet("Les identifiants restent dans <b>.env</b> (ou <b>.dvc/config.local</b>) et dans les secrets GitHub ; ils ne sont jamais versionnés ni copiés dans l'image."))
     story.append(Spacer(1, 0.25 * cm))
     story.append(p("Résultats clés", H2))
     story.append(
@@ -1153,7 +1153,8 @@ def build() -> None:
             [
                 ["Élément", "Versionné où ?", "Contenu"],
                 [".dvc/config", "Git", "remote hfremote, endpoint, région (aucun secret)"],
-                [".dvc/config.local", "nulle part (local)", "clés Hugging Face"],
+                [".env", "nulle part (local)", "clés Hugging Face, alias AWS_*"],
+                [".dvc/config.local", "nulle part (local)", "alternative DVC native"],
                 ["dvc.yaml / dvc.lock", "Git", "stages, dépendances, empreintes md5"],
                 ["metrics/*.json", "Git", "métriques cache: false"],
                 ["données et modèles", "DVC → Hugging Face", "iris.csv, random_forest.pkl, production_model.pkl"],
@@ -1195,11 +1196,11 @@ def build() -> None:
     story.append(Spacer(1, 0.2 * cm))
     story.append(
         p(
-            "Les identifiants sont fournis hors de Git, soit par les variables d'environnement "
-            f"{code('AWS_ACCESS_KEY_ID')} et {code('AWS_SECRET_ACCESS_KEY')}, soit par "
-            f"{code('dvc remote modify --local hfremote ...')}. Le fichier "
-            f"{code('.dvc/config.local')} est exclu par {code('.dvc/.gitignore')} ; "
-            f"{code('git check-ignore -v .dvc/config.local')} affiche la règle."
+            "Les identifiants sont fournis hors de Git, soit par un fichier <b>.env</b> chargé "
+            "dans le shell (<i>set -a; source .env; set +a</i>), soit par "
+            f"{code('dvc remote modify --local hfremote ...')}. "
+            f"{code('.env')} et {code('.dvc/config.local')} sont exclus par Git ; "
+            f"{code('git check-ignore -v .env')} affiche la règle."
         )
     )
     story.append(
@@ -1451,9 +1452,10 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
         p(
             "Les identifiants sont passés à l'exécution avec "
             f"{code('docker run -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION ...')} "
-            "ou un fichier <i>hf.env</i> ignoré par Git et Docker. "
-            "<b>.dockerignore</b> exclut <i>.dvc/config.local</i>, <i>.dvc/cache</i>, les données "
-            "et les modèles, sauf <i>models/production_model.pkl</i> pour l'image de production.",
+            "ou un fichier <i>.env</i> ignoré par Git et Docker. "
+            "<b>.dockerignore</b> exclut <i>.env</i>, <i>.dvc/config.local</i>, "
+            "<i>.dvc/cache</i>, les données et les modèles, sauf "
+            "<i>models/production_model.pkl</i> pour l'image de production.",
         )
     )
     story.append(
@@ -1585,7 +1587,7 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
             "Reproductibilité",
             "Pour rejouer le projet : cloner le dépôt, créer un environnement avec "
             "<i>requirements.txt</i>, fournir les identifiants Hugging Face dans "
-            "<i>.dvc/config.local</i> ou dans les variables AWS_*, puis exécuter "
+            "<i>.env</i> ou dans <i>.dvc/config.local</i>, puis exécuter "
             "<b>dvc pull</b> et <b>dvc repro</b>. Les données, les modèles et les métriques sont "
             "restaurés à l'identique grâce aux empreintes md5 versionnées.",
         )

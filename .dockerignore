@@ -3,6 +3,8 @@
 .dvc/config.local
 .dvc/cache
 .dvc/tmp
+.env
+.env.*
 .venv
 venv
 __pycache__

@@ -8,7 +8,10 @@ __pycache__/
 # Rapport CML (régénéré à chaque exécution)
 reports/
 
-# Fichier d'identifiants pour docker run --env-file (jamais versionné)
+# Fichiers d'identifiants locaux (jamais versionnés)
+.env
+.env.*
+!.env.example
 hf.env
 
 # NE PAS ignorer .dvc/ : .dvc/config, .dvc/.gitignore sont versionnés.

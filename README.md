@@ -54,17 +54,18 @@ locale de secours. Ni l'endpoint ni la région ne sont des secrets.
 
 Fournir les identifiants **hors de Git**, au choix :
 
-Option A – variables d'environnement (terminal courant) :
+Option A – fichier `.env` (recommandé, utilisé aussi par Docker) :
 
 ```bash
-export AWS_ACCESS_KEY_ID="<HF_ACCESS_KEY_ID>"
-export AWS_SECRET_ACCESS_KEY="<HF_SECRET_ACCESS_KEY>"
-export AWS_DEFAULT_REGION="us-east-1"
-export AWS_REQUEST_CHECKSUM_CALCULATION="when_required"
-export AWS_RESPONSE_CHECKSUM_VALIDATION="when_required"
+cp .env.example .env
+# éditer .env et renseigner HF_ACCESS_KEY_ID / HF_SECRET_ACCESS_KEY
+set -a
+source .env
+set +a
+git check-ignore -v .env
 ```
 
-Option B – fichier local non versionné :
+Option B – configuration locale DVC `.dvc/config.local` :
 
 ```bash
 dvc remote modify --local hfremote access_key_id "<HF_ACCESS_KEY_ID>"
@@ -72,8 +73,8 @@ dvc remote modify --local hfremote secret_access_key "<HF_SECRET_ACCESS_KEY>"
 git check-ignore -v .dvc/config.local
 ```
 
-`.dvc/config.local` est exclu par `.dvc/.gitignore` : il ne doit jamais être
-committé ni copié dans une image Docker.
+`.env` et `.dvc/config.local` sont exclus par Git : ils ne doivent jamais être
+committés ni copiés dans une image Docker.
 
 ## 4. Pipeline DVC
 
@@ -189,17 +190,17 @@ docker run --rm \
   ml-dvc-iris:latest
 ```
 
-Variante avec un fichier `hf.env` (ignoré par Git et Docker) :
+Variante avec le fichier `.env` (ignoré par Git et Docker) :
 
 ```bash
-docker run --rm --env-file hf.env ml-dvc-iris:latest
+docker run --rm --env-file .env ml-dvc-iris:latest
 ```
 
 L'image exécute `dvc pull && dvc repro`. Les identifiants sont fournis **à
-l'exécution** : aucun `ENV`, `ARG` ou `COPY .dvc/config.local` dans l'image.
-`.dockerignore` exclut `.git`, `.dvc/cache`, `.dvc/config.local`, les données et
-les modèles, sauf `models/production_model.pkl` nécessaire à l'image de
-production.
+l'exécution** : aucun `ENV`, `ARG` ou `COPY .env` dans l'image.
+`.dockerignore` exclut `.git`, `.dvc/cache`, `.dvc/config.local`, `.env`, les
+données et les modèles, sauf `models/production_model.pkl` nécessaire à l'image
+de production.
 
 ## 8. Test end-to-end avec une Pull Request
 
@@ -230,7 +231,7 @@ cat metrics/best_metrics.json
 
 - Les identifiants Hugging Face ne vont **jamais** dans Git, dans le code, dans
   les logs ni dans l'image Docker.
-- `.dvc/config.local` et `hf.env` sont ignorés.
+- `.env`, `.env.local` et `.dvc/config.local` sont ignorés.
 - En cas de fuite : révoquer la clé côté Hugging Face et en créer une nouvelle ;
   la retirer du dernier commit ne suffit pas, elle reste dans l'historique Git.
 
