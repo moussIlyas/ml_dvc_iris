@@ -1,4 +1,4 @@
-# Exercice 4 – Intégration MLOps complète (Projet Iris) – variante Hugging Face
+# Industrialisation d'un modèle de Machine Learning — Projet Iris (MLOps)
 
 Ce projet prolonge l'Exercice 1 (DVC + Iris) avec l'intégration MLOps complète de
 l'Exercice 4 : pipeline DVC `prepare → train → evaluate → deploy`, métriques,

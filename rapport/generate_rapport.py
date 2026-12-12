@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère le rapport PDF de l'exercice 4 (variante Hugging Face S3).
+"""Génère le rapport PDF du projet MLOps Iris (variante Hugging Face S3).
 
 - fabrique des captures « terminal » et des vues schématiques GitHub à partir
   des commandes et sorties réellement exécutées en local ;
@@ -25,6 +25,7 @@ from reportlab.platypus import (
     HRFlowable,
     Image,
     KeepTogether,
+    NextPageTemplate,
     PageBreak,
     PageTemplate,
     Paragraph,
@@ -697,6 +698,26 @@ KICKER = ParagraphStyle(
     leading=12,
     textColor=TEAL,
 )
+COVER_TITLE = ParagraphStyle(
+    "CoverTitle",
+    fontName="Helvetica-Bold",
+    fontSize=30,
+    leading=36,
+    textColor=NAVY,
+    spaceAfter=10,
+)
+COVER_LEAD = ParagraphStyle(
+    "CoverLead",
+    fontName="Helvetica",
+    fontSize=12.2,
+    leading=17.5,
+    textColor=GRAY,
+)
+COVER_SECTION = ParagraphStyle(
+    "CoverSection",
+    parent=H2,
+    spaceBefore=0,
+)
 TOC_TITLE = ParagraphStyle("TOCTitle", parent=H1, spaceBefore=0)
 TOC1 = ParagraphStyle(
     "TOC1",
@@ -853,6 +874,100 @@ def kpi_row(items) -> Table:
     return outer
 
 
+def cover_band() -> Table:
+    """Bandeau de couverture : la chaîne de production en un coup d'œil."""
+    stage_style = ParagraphStyle(
+        "CoverStage",
+        fontName="Helvetica-Bold",
+        fontSize=11,
+        leading=14,
+        alignment=TA_CENTER,
+        textColor=colors.white,
+    )
+    sub_style = ParagraphStyle(
+        "CoverBandSub",
+        fontName="Helvetica",
+        fontSize=8,
+        leading=11,
+        alignment=TA_CENTER,
+        textColor=colors.HexColor("#b7d6d1"),
+    )
+    band = Table(
+        [
+            [Paragraph("PREPARE   ·   TRAIN   ·   EVALUATE   ·   DEPLOY", stage_style)],
+            [
+                Paragraph(
+                    "Pipeline DVC reproductible — versionné, automatisé et testé "
+                    "en intégration continue",
+                    sub_style,
+                )
+            ],
+        ],
+        colWidths=[17.0 * cm],
+    )
+    band.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), NAVY),
+                ("TOPPADDING", (0, 0), (0, 0), 14),
+                ("BOTTOMPADDING", (0, 0), (0, 0), 2),
+                ("TOPPADDING", (0, 1), (0, 1), 0),
+                ("BOTTOMPADDING", (0, 1), (0, 1), 13),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ]
+        )
+    )
+    return band
+
+
+def cover_meta() -> Table:
+    """Bloc d'informations du projet, sobre et sans grille lourde."""
+    key_style = ParagraphStyle(
+        "CoverMetaKey",
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        leading=12,
+        textColor=NAVY,
+    )
+    value_style = ParagraphStyle(
+        "CoverMetaValue",
+        fontName="Helvetica",
+        fontSize=9,
+        leading=12,
+        textColor=colors.HexColor("#1f2933"),
+    )
+    rows = [
+        ("Auteur", "Moussnaoui Ilyas"),
+        ("Date", "12 décembre 2026"),
+        ("Version", "1.0"),
+        ("Projet", "ex1_ml_dvc_iris"),
+        ("Environnement", "Python 3.13.12 — DVC 3.63.0 (extra S3)"),
+        ("Stockage distant", "hfremote — s3://MLTP-dvc/dvc-store/iris"),
+        ("Intégration continue", "GitHub Actions + CML + ghcr.io"),
+        ("Conteneur", "python:3.11-slim — image ml-dvc-iris:latest"),
+    ]
+    table = Table(
+        [[Paragraph(k, key_style), Paragraph(v, value_style)] for k, v in rows],
+        colWidths=[4.4 * cm, 12.6 * cm],
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LINEBELOW", (0, 0), (-1, -2), 0.4, BORDER),
+                ("LINEBELOW", (0, -1), (-1, -1), 0.8, TEAL),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("LEFTPADDING", (0, 0), (0, -1), 2),
+                ("RIGHTPADDING", (0, 0), (0, -1), 10),
+                ("LEFTPADDING", (1, 0), (1, -1), 0),
+            ]
+        )
+    )
+    return table
+
+
 def code_block(text: str, font_size=7.6, leading=9.8) -> Table:
     style = ParagraphStyle(
         "CodeBlock",
@@ -908,11 +1023,13 @@ def header_footer(canvas, doc):
     canvas.line(2 * cm, A4[1] - 1.75 * cm, A4[0] - 2 * cm, A4[1] - 1.75 * cm)
     canvas.setFont("Helvetica-Bold", 7.8)
     canvas.setFillColor(NAVY)
-    canvas.drawString(2 * cm, A4[1] - 1.55 * cm, "Module MLOps — Exercice 4 : intégration complète")
+    canvas.drawString(2 * cm, A4[1] - 1.55 * cm, "Module MLOps — Rapport de projet")
     canvas.setFont("Helvetica", 7.8)
     canvas.setFillColor(GRAY)
     canvas.drawRightString(
-        A4[0] - 2 * cm, A4[1] - 1.55 * cm, "Projet Iris — DVC + CML + GitHub Actions + Docker + Hugging Face"
+        A4[0] - 2 * cm,
+        A4[1] - 1.55 * cm,
+        "Projet Iris — DVC · CML · GitHub Actions · Docker · Hugging Face",
     )
     canvas.line(2 * cm, 1.55 * cm, A4[0] - 2 * cm, 1.55 * cm)
     canvas.setFont("Helvetica", 7.8)
@@ -929,9 +1046,9 @@ def build() -> None:
         rightMargin=2 * cm,
         topMargin=2.3 * cm,
         bottomMargin=2.0 * cm,
-        title="Exercice 4 — Intégration MLOps complète (projet Iris, remote Hugging Face)",
+        title="Industrialisation d'un modèle de Machine Learning — Projet Iris (MLOps)",
         author="Moussnaoui Ilyas",
-        subject="Module MLOps — Chapitre 4 : DVC, CML, GitHub Actions, Docker et stockage distant",
+        subject="Module MLOps — pipeline DVC, CML, GitHub Actions, Docker et remote Hugging Face",
         creator="generate_rapport.py",
     )
     frame = Frame(
@@ -949,46 +1066,34 @@ def build() -> None:
 
     story = []
 
-    # ---------------- Page de titre ----------------
-    story.append(Spacer(1, 1.1 * cm))
-    story.append(p("MODULE MLOPS — CHAPITRE 4 : DVC", KICKER))
+    # ---------------- Page de garde ----------------
+    story.append(Spacer(1, 1.3 * cm))
+    story.append(p("RAPPORT TECHNIQUE  ·  MLOPS", KICKER))
+    story.append(Spacer(1, 0.18 * cm))
+    story.append(HRFlowable(width="100%", thickness=2.4, color=TEAL, spaceAfter=16))
+    story.append(p("Industrialisation<br/>d'un modèle de Machine Learning", COVER_TITLE))
     story.append(Spacer(1, 0.15 * cm))
-    story.append(HRFlowable(width="100%", thickness=2.2, color=TEAL, spaceAfter=14))
-    story.append(p("Exercice 4 — Intégration MLOps complète", TITLE))
     story.append(
         p(
-            "Projet Iris : pipeline DVC, CML, GitHub Actions, Docker et "
-            "remote Hugging Face compatible S3",
-            SUBTITLE,
+            "Chaîne MLOps reproductible pour la classification Iris : pipeline DVC, "
+            "intégration continue CML et GitHub Actions, conteneurisation Docker et "
+            "stockage distant compatible S3.",
+            COVER_LEAD,
         )
     )
-    story.append(Spacer(1, 0.7 * cm))
-    story.append(
-        make_table(
-            [
-                ["Auteur", "Moussnaoui Ilyas"],
-                ["Date", "12 décembre 2026"],
-                ["Projet", "ex1_ml_dvc_iris"],
-                ["Environnement", "Python 3.13.12 — DVC 3.63.0 (extra s3)"],
-                ["Remote par défaut", "hfremote — s3://MLTP-dvc/dvc-store/iris"],
-                ["Remote de secours", "localremote — ../dvc_storage"],
-                ["CI/CD", "GitHub Actions + CML + ghcr.io"],
-                ["Conteneur", "python:3.11-slim — image ml-dvc-iris:latest"],
-            ],
-            [4.2 * cm, 12.8 * cm],
-            header=False,
-            font_size=9.2,
-        )
-    )
+    story.append(Spacer(1, 0.9 * cm))
+    story.append(cover_band())
+    story.append(Spacer(1, 1.0 * cm))
+    story.append(p("Informations du projet", COVER_SECTION))
+    story.append(cover_meta())
     story.append(Spacer(1, 0.7 * cm))
     story.append(
         callout(
-            "Résumé",
-            "Ce rapport documente la résolution complète de l'exercice 4. Le stockage distant "
-            "Backblaze B2 demandé par l'énoncé a été remplacé par le remote Hugging Face "
-            "compatible S3 déjà configuré (<b>hfremote</b>), sans modifier sa configuration. "
-            "Le pipeline DVC, le rapport CML, le workflow GitHub Actions, l'image Docker et la "
-            "promotion du meilleur modèle ont été mis en place et testés en local.",
+            "En bref",
+            "Un pipeline DVC en quatre stages, des métriques versionnées, un rapport CML "
+            "publié dans les Pull Requests, un workflow GitHub Actions, une image Docker "
+            "et la promotion automatique du meilleur modèle. Le remote Hugging Face "
+            "compatible S3 reste inchangé et aucun identifiant n'est versionné.",
         )
     )
     story.append(PageBreak())
@@ -1006,12 +1111,13 @@ def build() -> None:
     story.append(p("1. Contexte et objectifs", H1))
     story.append(
         p(
-            "L'exercice 4 prolonge le projet Iris des exercices précédents avec une chaîne MLOps "
-            "complète : un pipeline DVC reproductible (<i>prepare → train → evaluate → deploy</i>), "
+            "Ce rapport documente la conception et la mise en œuvre d'une chaîne MLOps "
+            "complète pour le projet Iris : un pipeline DVC reproductible "
+            "(<i>prepare → train → evaluate → deploy</i>), "
             "des métriques versionnées, un rapport CML publié dans les Pull Requests, un workflow "
             "GitHub Actions, une image Docker et la promotion automatique du meilleur modèle. "
-            "L'énoncé utilise Backblaze B2 ; ce projet conserve le remote Hugging Face compatible "
-            "S3 déjà employé à l'exercice 1. Le protocole S3, les variables <i>AWS_*</i> et les "
+            "L'énoncé initial prévoit Backblaze B2 ; ce projet conserve le remote Hugging Face "
+            "compatible S3 déjà employé précédemment. Le protocole S3, les variables <i>AWS_*</i> et les "
             "commandes DVC restent identiques : seul le fournisseur de stockage change.",
         )
     )
@@ -1506,56 +1612,6 @@ CMD ["sh", "-c", "dvc pull && dvc repro"]"""
         )
     )
 
-    # ---------------- Annexe ----------------
-    story.append(PageBreak())
-    story.append(p("Annexe — récapitulatif des commandes", H1))
-    commands = """# Environnement
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-# Remote Hugging Face (deja configure) et identifiants hors Git
-cat .dvc/config
-export AWS_ACCESS_KEY_ID="$HF_ACCESS_KEY_ID"
-export AWS_SECRET_ACCESS_KEY="$HF_SECRET_ACCESS_KEY"
-export AWS_DEFAULT_REGION="us-east-1"
-export AWS_REQUEST_CHECKSUM_CALCULATION="when_required"
-export AWS_RESPONSE_CHECKSUM_VALIDATION="when_required"
-
-# Pipeline DVC
-dvc pull
-dvc repro
-dvc metrics show
-python scripts/generate_cml_report.py
-cat reports/cml_report.md
-
-# Deploiement du meilleur modele
-cat metrics/best_metrics.json
-python -c "import joblib; print(joblib.load('models/production_model.pkl'))"
-
-# Envoi des artefacts vers Hugging Face
-dvc status -c
-dvc push
-
-# Docker
-docker build -t ml-dvc-iris:latest .
-docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY \\
-  -e AWS_DEFAULT_REGION ml-dvc-iris:latest
-
-# Git
-git add dvc.yaml dvc.lock params.yaml src/ scripts/ metrics/ models/.gitignore \\
-        .github/ Dockerfile .dockerignore .gitattributes requirements.txt README.md
-git commit -m "Exercise 4: full MLOps integration with Hugging Face remote"
-git push
-
-# Test end-to-end
-git checkout -b feature/test-mlops
-# modifier params.yaml (max_depth: 5 -> 4)
-git add params.yaml
-git commit -m "Test: change max_depth for CI"
-git push -u origin feature/test-mlops
-# ouvrir la Pull Request sur GitHub"""
-    story.append(code_block(commands, font_size=7.2, leading=9.4))
 
     OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
     doc.multiBuild(story)
