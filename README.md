@@ -10,6 +10,8 @@ est remplacé par le **remote Hugging Face compatible S3 déjà configuré**
 (`hfremote`, `s3://MLTP-dvc/dvc-store/iris`). Le reste de la démarche est identique.
 Le document de référence est `Exercice_4_Integration_MLOps_B2.pdf`.
 
+Dépôt GitHub : <https://github.com/moussIlyas/ml_dvc_iris>
+
 ## 1. Prérequis
 
 - Python 3.10+ (3.11 recommandé), `pip`, `git`
